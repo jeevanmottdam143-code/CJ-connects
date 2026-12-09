@@ -12,11 +12,31 @@ import { configureSockets } from "./sockets/index.js";
 
 const app = express();
 const server = http.createServer(app);
-const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
-const io = new Server(server, { cors: { origin: allowedOrigin, methods: ["GET", "POST"] } });
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://cj-connects-1.onrender.com",
+  ...(process.env.CLIENT_URL
+    ? process.env.CLIENT_URL.split(",").map(origin => origin.trim())
+    : [])
+];
+
+const corsOptions = {
+  origin: allowedOrigins,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  credentials: true
+};
+
+const io = new Server(server, {
+  cors: corsOptions
+});
+
+app.use(cors(corsOptions));
+
+
 
 app.use(helmet());
-app.use(cors({ origin: allowedOrigin }));
+
 app.use(express.json({ limit: "1mb" }));
 app.get("/api/health", (_req, res) => res.json({ status: "ok", app: "CJ Connects Jodi" }));
 app.use("/api/auth", authRoutes);
